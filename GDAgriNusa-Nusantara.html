@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GDAgriNusa – AI Smart Agriculture Indonesia</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- AOS -->
+  <link href="https://unpkg.com/aos@2.3.4/dist/aos.css" rel="stylesheet"/>
+  <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+  <!-- Google Fonts: Playfair Display + Lato -->
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400;1,700&family=Lato:wght@300;400;700&family=Cinzel:wght@400;600&display=swap" rel="stylesheet"/>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            playfair: ['Playfair Display', 'serif'],
+            cinzel:   ['Cinzel', 'serif'],
+            lato:     ['Lato', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* ================================================
+       CSS VARIABLES — NUSANTARA EARTH PALETTE
+    ================================================ */
+    :root {
+      --soil-deepest:   #120c04;
+      --soil-deep:      #1e1408;
+      --soil-mid:       #2a1d0d;
+      --soil-warm:      #3d2a10;
+      --soil-light:     #54390f;
+
+      --kunyit:         #d4a843;   /* turmeric gold */
+      --kunyit-light:   #e8c878;
+      --kunyit-pale:    #f0d99a;
+      --kayu-manis:     #c47a2e;   /* cinnamon */
+      --kayu-light:     #d99048;
+      --tanah-liat:     #b85c38;   /* terracotta */
+      --tanah-light:    #d4724a;
+      --pandan:         #7a9e5f;   /* pandan leaf green */
+      --pandan-light:   #9ab87a;
+      --pandan-pale:    #c4d9b0;
+      --daun-tua:       #4a6b38;   /* deep leaf */
+      --krem:           #e8d5b0;   /* cream */
+      --krem-light:     #f2e6c8;
+      --krem-pale:      #faf3e3;
+      --teks-utama:     #ede0c4;
+      --teks-sub:       #b8a07a;
+      --teks-dim:       #806854;
+
+      --glass-bg:       rgba(42, 29, 13, 0.72);
+      --glass-border:   rgba(212, 168, 67, 0.14);
+      --glass-hover:    rgba(212, 168, 67, 0.22);
+    }
+
+    /* ================================================
+       BASE
+    ================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background-color: var(--soil-deepest);
+      color: var(--teks-utama);
+      font-family: 'Lato', sans-serif;
+      font-weight: 400;
+      overflow-x: hidden;
+      line-height: 1.7;
+    }
+
+    /* ================================================
+       SCROLLBAR
+    ================================================ */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: var(--soil-deepest); }
+    ::-webkit-scrollbar-thumb { background: linear-gradient(var(--kunyit), var(--kayu-manis)); border-radius: 4px; }
+
+    /* ================================================
+       LOADER
+    ================================================ */
+    #loader {
+      position: fixed; inset: 0; z-index: 9999;
+      background: var(--soil-deepest);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      transition: opacity .7s ease, visibility .7s ease;
+    }
+    #loader.hidden { opacity: 0; visibility: hidden; }
+    .loader-motif {
+      width: 72px; height: 72px; position: relative;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 1.5rem;
+    }
+    .loader-ring {
+      position: absolute; inset: 0; border-radius: 50%;
+      border: 2px solid transparent;
+      border-top-color: var(--kunyit);
+      border-right-color: var(--kayu-manis);
+      animation: spin 1.2s linear infinite;
+    }
+    .loader-ring-inner {
+      position: absolute; inset: 12px; border-radius: 50%;
+      border: 2px solid transparent;
+      border-bottom-color: var(--pandan);
+      border-left-color: var(--tanah-liat);
+      animation: spin .8s linear infinite reverse;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ================================================
+       BATIK TEXTURE OVERLAY (CSS pattern)
+    ================================================ */
+    .batik-bg {
+      position: absolute; inset: 0; pointer-events: none;
+      background-image:
+        radial-gradient(ellipse 2px 2px at 24px 24px, rgba(212,168,67,.06) 0%, transparent 100%),
+        radial-gradient(ellipse 1px 1px at 12px 12px, rgba(196,122,46,.05) 0%, transparent 100%);
+      background-size: 48px 48px;
+    }
+    .weave-bg {
+      position: absolute; inset: 0; pointer-events: none;
+      background-image:
+        linear-gradient(45deg, rgba(212,168,67,.025) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(212,168,67,.025) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(196,122,46,.02) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(196,122,46,.02) 75%);
+      background-size: 32px 32px;
+    }
+
+    /* ================================================
+       GLASSMORPHISM — EARTH TONE
+    ================================================ */
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      box-shadow: 0 8px 32px rgba(0,0,0,.45), inset 0 1px 0 rgba(232,200,120,.06);
+      transition: transform .3s ease, box-shadow .3s ease, border-color .3s ease;
+    }
+    .glass-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--glass-hover);
+      box-shadow: 0 18px 48px rgba(0,0,0,.55), 0 0 28px rgba(212,168,67,.07);
+    }
+    .glass-nav {
+      background: rgba(18, 12, 4, 0.88);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(212,168,67,.1);
+    }
+
+    /* ================================================
+       FLOATING ORBS — WARM
+    ================================================ */
+    .orb {
+      position: absolute; border-radius: 50%;
+      filter: blur(100px); pointer-events: none;
+      animation: float 14s ease-in-out infinite alternate;
+    }
+    @keyframes float {
+      from { transform: translate(0,0) scale(1); }
+      to   { transform: translate(24px,18px) scale(1.08); }
+    }
+
+    /* ================================================
+       TYPOGRAPHY
+    ================================================ */
+    .display-title {
+      font-family: 'Playfair Display', serif;
+      font-weight: 900;
+      line-height: 1.15;
+      color: var(--krem-light);
+    }
+    .section-label {
+      font-family: 'Cinzel', serif;
+      font-size: .68rem;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: var(--kunyit);
+      margin-bottom: .5rem;
+    }
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.6rem, 3vw, 2.4rem);
+      font-weight: 700;
+      color: var(--krem-light);
+      line-height: 1.2;
+    }
+    .accent-kunyit { color: var(--kunyit); }
+    .accent-pandan { color: var(--pandan-light); }
+    .accent-tanah  { color: var(--tanah-light); }
+    .accent-krem   { color: var(--krem); }
+
+    /* ================================================
+       BUTTONS
+    ================================================ */
+    .btn-primary {
+      background: linear-gradient(135deg, var(--kunyit), var(--kayu-manis));
+      color: var(--soil-deepest);
+      font-family: 'Cinzel', serif;
+      font-size: .8rem;
+      font-weight: 600;
+      letter-spacing: .06em;
+      border-radius: 6px;
+      padding: .8rem 1.8rem;
+      display: inline-flex; align-items: center; gap: .5rem;
+      transition: box-shadow .3s, transform .2s;
+      box-shadow: 0 4px 20px rgba(212,168,67,.3);
+    }
+    .btn-primary:hover {
+      box-shadow: 0 6px 32px rgba(212,168,67,.5);
+      transform: translateY(-2px);
+    }
+    .btn-outline {
+      border: 1px solid rgba(122,158,95,.5);
+      color: var(--pandan-light);
+      font-family: 'Cinzel', serif;
+      font-size: .8rem;
+      letter-spacing: .06em;
+      border-radius: 6px;
+      padding: .8rem 1.8rem;
+      display: inline-flex; align-items: center; gap: .5rem;
+      transition: background .3s, box-shadow .3s, transform .2s;
+    }
+    .btn-outline:hover {
+      background: rgba(122,158,95,.1);
+      box-shadow: 0 4px 20px rgba(122,158,95,.2);
+      transform: translateY(-2px);
+    }
+
+    /* ================================================
+       NAVBAR
+    ================================================ */
+    #navbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    }
+    .nav-link {
+      font-family: 'Cinzel', serif;
+      font-size: .72rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--teks-sub);
+      padding: .3rem 0;
+      border-bottom: 1px solid transparent;
+      transition: color .25s, border-color .25s;
+    }
+    .nav-link:hover { color: var(--kunyit); border-color: var(--kunyit); }
+
+    /* ================================================
+       HERO
+    ================================================ */
+    #hero {
+      position: relative; min-height: 100vh;
+      display: flex; align-items: center; overflow: hidden;
+    }
+    /* Diagonal stripes — batik-inspired */
+    .diagonal-motif {
+      position: absolute; inset: 0; pointer-events: none;
+      background: repeating-linear-gradient(
+        -45deg,
+        transparent, transparent 60px,
+        rgba(212,168,67,.018) 60px, rgba(212,168,67,.018) 61px
+      );
+    }
+
+    /* ================================================
+       STAT CARD
+    ================================================ */
+    .stat-card {
+      background: rgba(61, 42, 16, 0.55);
+      border: 1px solid rgba(212,168,67,.16);
+      border-radius: 12px;
+      padding: 1.25rem 1rem;
+      text-align: center;
+      transition: border-color .3s, box-shadow .3s;
+    }
+    .stat-card:hover {
+      border-color: rgba(212,168,67,.4);
+      box-shadow: 0 0 24px rgba(212,168,67,.1);
+    }
+
+    /* ================================================
+       PROGRESS BAR
+    ================================================ */
+    .progress-track {
+      background: rgba(255,255,255,.07);
+      border-radius: 999px; height: 7px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, var(--kunyit), var(--kayu-manis));
+      box-shadow: 0 0 8px rgba(212,168,67,.4);
+      transition: width 1.6s cubic-bezier(.4,0,.2,1);
+      width: 0;
+    }
+
+    /* ================================================
+       CHATBOT
+    ================================================ */
+    #chat-window {
+      height: 300px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: .75rem;
+      padding: 1rem;
+    }
+    #chat-window::-webkit-scrollbar { width: 3px; }
+    #chat-window::-webkit-scrollbar-thumb { background: var(--kunyit); border-radius: 4px; }
+    .msg-user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, var(--kunyit), var(--kayu-manis));
+      color: var(--soil-deepest);
+      font-weight: 700;
+      border-radius: 16px 16px 4px 16px;
+      padding: .5rem 1rem; max-width: 78%; font-size: .88rem;
+    }
+    .msg-ai {
+      align-self: flex-start;
+      background: rgba(61,42,16,.6);
+      border: 1px solid rgba(212,168,67,.18);
+      color: var(--teks-utama);
+      border-radius: 4px 16px 16px 16px;
+      padding: .55rem 1rem; max-width: 84%; font-size: .88rem;
+      line-height: 1.6;
+    }
+    .typing-dot {
+      display: inline-block; width: 6px; height: 6px;
+      background: var(--kunyit); border-radius: 50%;
+      margin: 0 1px;
+      animation: blink .8s ease-in-out infinite alternate;
+    }
+    .typing-dot:nth-child(2) { animation-delay: .2s; }
+    .typing-dot:nth-child(3) { animation-delay: .4s; }
+    @keyframes blink { to { opacity: .15; } }
+
+    /* ================================================
+       FORM INPUTS
+    ================================================ */
+    .form-select, .form-input {
+      background: rgba(42,29,13,.8);
+      border: 1px solid rgba(212,168,67,.2);
+      color: var(--teks-utama);
+      border-radius: 8px;
+      padding: .65rem 1rem; width: 100%;
+      font-family: 'Lato', sans-serif;
+      transition: border-color .3s, box-shadow .3s;
+      appearance: none;
+      font-size: .9rem;
+    }
+    .form-select:focus, .form-input:focus {
+      outline: none;
+      border-color: var(--kunyit);
+      box-shadow: 0 0 12px rgba(212,168,67,.2);
+    }
+    .form-select option { background: #2a1d0d; color: var(--teks-utama); }
+
+    /* ================================================
+       NEWS CARD
+    ================================================ */
+    .news-card {
+      background: rgba(30, 20, 8, 0.85);
+      border: 1px solid rgba(212,168,67,.1);
+      border-radius: 14px; overflow: hidden;
+      transition: transform .3s, box-shadow .3s, border-color .3s;
+    }
+    .news-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(212,168,67,.35);
+      box-shadow: 0 20px 48px rgba(0,0,0,.5), 0 0 24px rgba(212,168,67,.08);
+    }
+    .news-tag {
+      font-family: 'Cinzel', serif;
+      font-size: .62rem; font-weight: 600; letter-spacing: .1em;
+      text-transform: uppercase; padding: .22rem .6rem;
+      border-radius: 999px; border: 1px solid;
+    }
+
+    /* ================================================
+       RESULT BOX
+    ================================================ */
+    .result-badge {
+      background: rgba(61,42,16,.5);
+      border: 1px solid rgba(212,168,67,.2);
+      border-radius: 10px; padding: 1rem 1.25rem;
+    }
+
+    /* ================================================
+       PULSE DOT
+    ================================================ */
+    .pulse-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--pandan-light); display: inline-block;
+      position: relative;
+    }
+    .pulse-dot::after {
+      content: ''; position: absolute; inset: -4px;
+      border-radius: 50%; border: 1.5px solid var(--pandan-light);
+      animation: pulse-out 1.6s ease-out infinite;
+    }
+    @keyframes pulse-out {
+      0%   { transform: scale(1); opacity: .7; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
+
+    /* ================================================
+       MOBILE MENU
+    ================================================ */
+    #mobile-menu { display: none; }
+    #mobile-menu.open { display: flex; flex-direction: column; }
+
+    /* ================================================
+       DECORATIVE DIVIDER
+    ================================================ */
+    .nusa-divider {
+      display: flex; align-items: center; gap: 1rem;
+      margin: 0 auto 3.5rem;
+      max-width: 320px;
+    }
+    .nusa-divider::before, .nusa-divider::after {
+      content: ''; flex: 1; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(212,168,67,.35), transparent);
+    }
+    .nusa-divider span {
+      font-family: 'Cinzel', serif;
+      font-size: .6rem; letter-spacing: .2em;
+      color: var(--kunyit); opacity: .8;
+    }
+
+    /* ================================================
+       SDG CARD
+    ================================================ */
+    .sdg-card {
+      border-radius: 14px; padding: 1.75rem 1.5rem;
+      position: relative; overflow: hidden;
+      transition: transform .3s;
+    }
+    .sdg-card:hover { transform: translateY(-5px); }
+
+    /* ================================================
+       SECTION BG VARIANTS
+    ================================================ */
+    .section-alt { background: rgba(30,20,8,.5); }
+
+    /* ================================================
+       CHART CANVAS
+    ================================================ */
+    .chart-wrap { position: relative; }
+
+    /* ================================================
+       ORNAMENT
+    ================================================ */
+    .ornament-line {
+      width: 48px; height: 2px; margin: .6rem auto 0;
+      background: linear-gradient(90deg, var(--kunyit), var(--kayu-manis));
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ======================================================
+     LOADING SCREEN
+====================================================== -->
+<div id="loader">
+  <div class="loader-motif">
+    <div class="loader-ring"></div>
+    <div class="loader-ring-inner"></div>
+    <i class="fa-solid fa-seedling" style="color:var(--kunyit);font-size:.95rem;position:relative;z-index:2;"></i>
+  </div>
+  <p style="font-family:'Cinzel',serif;font-size:.75rem;letter-spacing:.25em;color:var(--kunyit);margin-bottom:.3rem;">GDAGRINUSA</p>
+  <p style="font-family:'Lato',sans-serif;font-size:.7rem;letter-spacing:.12em;color:var(--teks-sub);">Memuat Platform Pertanian Cerdas…</p>
+</div>
+
+<!-- ======================================================
+     FLOATING ORBS — EARTH WARM
+====================================================== -->
+<div aria-hidden="true" style="position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;">
+  <div class="orb" style="width:480px;height:480px;top:-80px;left:-120px;background:radial-gradient(circle,rgba(196,122,46,.12),transparent 70%);animation-duration:16s;"></div>
+  <div class="orb" style="width:380px;height:380px;bottom:-60px;right:-80px;background:radial-gradient(circle,rgba(122,158,95,.1),transparent 70%);animation-duration:11s;animation-delay:3s;"></div>
+  <div class="orb" style="width:260px;height:260px;top:42%;left:55%;background:radial-gradient(circle,rgba(212,168,67,.07),transparent 70%);animation-duration:18s;animation-delay:5s;"></div>
+  <div class="orb" style="width:200px;height:200px;top:25%;right:15%;background:radial-gradient(circle,rgba(184,92,56,.08),transparent 70%);animation-duration:13s;animation-delay:1s;"></div>
+</div>
+
+<!-- ======================================================
+     NAVBAR
+====================================================== -->
+<nav id="navbar" class="glass-nav">
+  <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+    <!-- Logo -->
+    <a href="#hero" class="flex items-center gap-2.5">
+      <div style="width:38px;height:38px;background:linear-gradient(135deg,var(--kunyit),var(--kayu-manis));border-radius:8px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 16px rgba(212,168,67,.3);">
+        <i class="fa-solid fa-seedling" style="color:var(--soil-deepest);font-size:.95rem;"></i>
+      </div>
+      <div>
+        <span style="font-family:'Playfair Display',serif;font-weight:900;font-size:1.05rem;color:var(--krem-light);">GD<span style="color:var(--kunyit);">Agri</span>Nusa</span>
+        <div style="font-family:'Cinzel',serif;font-size:.52rem;letter-spacing:.18em;color:var(--teks-sub);line-height:1;">NUSANTARA SMART FARM</div>
+      </div>
+    </a>
+    <!-- Desktop -->
+    <div class="hidden md:flex items-center gap-7">
+      <a href="#hero"      class="nav-link">Beranda</a>
+      <a href="#dashboard" class="nav-link">Dashboard</a>
+      <a href="#climate"   class="nav-link">Iklim</a>
+      <a href="#ai-rec"    class="nav-link">AI Rekomendasi</a>
+      <a href="#good-news" class="nav-link">Kabar Baik</a>
+      <a href="#sdgs"      class="nav-link">SDGs</a>
+    </div>
+    <a href="#ai-rec" class="hidden md:inline-flex btn-primary" style="font-size:.75rem;padding:.65rem 1.5rem;">
+      <i class="fa-solid fa-robot"></i> Coba AI
+    </a>
+    <button id="ham-btn" class="md:hidden" style="color:var(--kunyit);" aria-label="Menu">
+      <i class="fa-solid fa-bars text-xl"></i>
+    </button>
+  </div>
+  <!-- Mobile -->
+  <div id="mobile-menu" style="background:rgba(18,12,4,.97);border-top:1px solid rgba(212,168,67,.08);" class="px-6 pb-4 gap-2">
+    <a href="#hero"      class="nav-link py-2.5 border-b" style="border-color:rgba(212,168,67,.08);">Beranda</a>
+    <a href="#dashboard" class="nav-link py-2.5 border-b" style="border-color:rgba(212,168,67,.08);">Dashboard</a>
+    <a href="#climate"   class="nav-link py-2.5 border-b" style="border-color:rgba(212,168,67,.08);">Iklim</a>
+    <a href="#ai-rec"    class="nav-link py-2.5 border-b" style="border-color:rgba(212,168,67,.08);">AI Rekomendasi</a>
+    <a href="#chatbot"   class="nav-link py-2.5 border-b" style="border-color:rgba(212,168,67,.08);">Asisten AI</a>
+    <a href="#good-news" class="nav-link py-2.5 border-b" style="border-color:rgba(212,168,67,.08);">Kabar Baik</a>
+    <a href="#sdgs"      class="nav-link py-2.5">SDGs</a>
+  </div>
+</nav>
+
+<!-- ======================================================
+     HERO SECTION
+====================================================== -->
+<section id="hero" class="relative min-h-screen flex items-center pt-20">
+  <div class="batik-bg"></div>
+  <div class="diagonal-motif"></div>
+  <!-- Batik-inspired SVG ornament -->
+  <svg aria-hidden="true" style="position:absolute;right:0;top:8%;width:480px;opacity:.04;pointer-events:none;" viewBox="0 0 500 500">
+    <defs>
+      <pattern id="kawung" x="0" y="0" width="60" height="60" patternUnits="userSpaceOnUse">
+        <ellipse cx="30" cy="10" rx="12" ry="8" fill="none" stroke="#d4a843" stroke-width="1"/>
+        <ellipse cx="30" cy="50" rx="12" ry="8" fill="none" stroke="#d4a843" stroke-width="1"/>
+        <ellipse cx="10" cy="30" rx="8" ry="12" fill="none" stroke="#c47a2e" stroke-width="1"/>
+        <ellipse cx="50" cy="30" rx="8" ry="12" fill="none" stroke="#c47a2e" stroke-width="1"/>
+        <circle cx="30" cy="30" r="5" fill="none" stroke="#d4a843" stroke-width="1"/>
+      </pattern>
+    </defs>
+    <rect width="500" height="500" fill="url(#kawung)"/>
+  </svg>
+
+  <div class="relative z-10 max-w-7xl mx-auto px-6 py-16 grid lg:grid-cols-2 gap-14 items-center">
+    <!-- LEFT -->
+    <div>
+      <div class="inline-flex items-center gap-2 mb-7 px-4 py-2 rounded-full" style="border:1px solid rgba(122,158,95,.3);background:rgba(74,107,56,.1);">
+        <span class="pulse-dot"></span>
+        <span style="font-family:'Cinzel',serif;font-size:.67rem;letter-spacing:.12em;color:var(--pandan-light);">MONITORING AKTIF — 2.847 LAHAN</span>
+      </div>
+
+      <h1 class="display-title mb-6" style="font-size:clamp(2rem,4.5vw,3.6rem);">
+        Transformasi<br/>
+        <em style="color:var(--kunyit);font-style:italic;">Pertanian Indonesia</em><br/>
+        dengan Kecerdasan Buatan
+      </h1>
+
+      <p style="color:var(--teks-sub);font-size:1.02rem;line-height:1.8;margin-bottom:2rem;max-width:500px;">
+        GDAgriNusa menggabungkan AI, data satelit, dan sensor IoT untuk memberdayakan petani Nusantara — mempercepat capaian
+        <strong style="color:var(--kunyit);">SDG 2, 9, 13 &amp; 15</strong> melalui pertanian cerdas berkelanjutan.
+      </p>
+
+      <div class="flex flex-wrap gap-3 mb-12">
+        <a href="#dashboard" class="btn-primary"><i class="fa-solid fa-chart-line"></i> Jelajahi Dashboard</a>
+        <a href="#ai-rec"    class="btn-outline"><i class="fa-solid fa-robot"></i> Coba AI Kami</a>
+      </div>
+
+      <!-- Stats -->
+      <div class="grid grid-cols-3 gap-4">
+        <div class="stat-card">
+          <div style="font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:700;color:var(--kunyit);" id="hero-farms">0</div>
+          <div style="font-family:'Cinzel',serif;font-size:.6rem;letter-spacing:.1em;color:var(--teks-sub);margin-top:.25rem;">LAHAN AKTIF</div>
+        </div>
+        <div class="stat-card">
+          <div style="font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:700;color:var(--pandan-light);" id="hero-acc">0%</div>
+          <div style="font-family:'Cinzel',serif;font-size:.6rem;letter-spacing:.1em;color:var(--teks-sub);margin-top:.25rem;">AKURASI AI</div>
+        </div>
+        <div class="stat-card">
+          <div style="font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:700;color:var(--kayu-light);" id="hero-farmers">0</div>
+          <div style="font-family:'Cinzel',serif;font-size:.6rem;letter-spacing:.1em;color:var(--teks-sub);margin-top:.25rem;">PETANI TERBANTU</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT — Nusantara Mandala Illustration -->
+    <div class="flex items-center justify-center" data-aos="fade-left" data-aos-duration="1000">
+      <div style="position:relative;width:340px;height:340px;">
+        <!-- Outer glow ring -->
+        <div style="position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(212,168,67,.08),transparent 65%);"></div>
+        <!-- Middle ring -->
+        <div style="position:absolute;inset:30px;border-radius:50%;border:1px solid rgba(212,168,67,.15);"></div>
+        <!-- Inner ring -->
+        <div style="position:absolute;inset:60px;border-radius:50%;border:1px dashed rgba(196,122,46,.2);animation:spin 30s linear infinite;"></div>
+        <!-- Center circle -->
+        <div style="position:absolute;inset:90px;border-radius:50%;background:rgba(42,29,13,.9);border:1px solid rgba(212,168,67,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 0 40px rgba(212,168,67,.12);">
+          <i class="fa-solid fa-leaf" style="font-size:2.6rem;color:var(--kunyit);margin-bottom:.35rem;"></i>
+          <div style="font-family:'Cinzel',serif;font-size:.55rem;color:var(--pandan-light);letter-spacing:.12em;">AI POWERED</div>
+          <div style="font-family:'Playfair Display',serif;font-size:.85rem;color:var(--krem-light);font-weight:700;">SMART FARM</div>
+        </div>
+        <!-- Satellite icons -->
+        <div style="position:absolute;top:8px;left:50%;transform:translateX(-50%);width:50px;height:50px;background:rgba(42,29,13,.9);border:1px solid rgba(212,168,67,.25);border-radius:50%;display:flex;align-items:center;justify-content:center;">
+          <i class="fa-solid fa-cloud-sun" style="color:var(--kunyit);font-size:1rem;"></i>
+        </div>
+        <div style="position:absolute;bottom:14px;right:14px;width:50px;height:50px;background:rgba(42,29,13,.9);border:1px solid rgba(122,158,95,.25);border-radius:50%;display:flex;align-items:center;justify-content:center;">
+          <i class="fa-solid fa-droplet" style="color:var(--pandan-light);font-size:1rem;"></i>
+        </div>
+        <div style="position:absolute;bottom:14px;left:14px;width:50px;height:50px;background:rgba(42,29,13,.9);border:1px solid rgba(184,92,56,.25);border-radius:50%;display:flex;align-items:center;justify-content:center;">
+          <i class="fa-solid fa-satellite-dish" style="color:var(--tanah-light);font-size:1rem;"></i>
+        </div>
+        <div style="position:absolute;top:50%;right:2px;transform:translateY(-50%);width:50px;height:50px;background:rgba(42,29,13,.9);border:1px solid rgba(212,168,67,.2);border-radius:50%;display:flex;align-items:center;justify-content:center;">
+          <i class="fa-solid fa-temperature-half" style="color:var(--kunyit);font-size:1rem;"></i>
+        </div>
+        <div style="position:absolute;top:50%;left:2px;transform:translateY(-50%);width:50px;height:50px;background:rgba(42,29,13,.9);border:1px solid rgba(122,158,95,.2);border-radius:50%;display:flex;align-items:center;justify-content:center;">
+          <i class="fa-solid fa-drone" style="color:var(--pandan-light);font-size:1rem;"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scroll hint -->
+  <div style="position:absolute;bottom:2.5rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.4rem;animation:bounce 2s infinite;opacity:.7;">
+    <span style="font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.2em;color:var(--teks-sub);">GULIR</span>
+    <i class="fa-solid fa-chevron-down" style="color:var(--kunyit);font-size:.8rem;"></i>
+  </div>
+  <style>@keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(8px)}}</style>
+</section>
+
+<!-- ======================================================
+     DASHBOARD
+====================================================== -->
+<section id="dashboard" class="relative py-24 px-6 section-alt">
+  <div class="weave-bg"></div>
+  <div class="max-w-7xl mx-auto relative z-10">
+    <div class="text-center mb-14" data-aos="fade-up">
+      <p class="section-label">Pemantauan Real-Time</p>
+      <h2 class="section-title mb-3">Pusat Kendali <span class="accent-kunyit">Pertanian Cerdas</span></h2>
+      <div class="ornament-line"></div>
+      <p style="color:var(--teks-sub);max-width:520px;margin:1rem auto 0;">Data langsung dari 2.847 lahan di seluruh Nusantara, diproses AI setiap 30 detik.</p>
+    </div>
+
+    <!-- Metric Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-10">
+      <div class="glass-card p-4 text-center" data-aos="zoom-in" data-aos-delay="0">
+        <i class="fa-solid fa-droplet" style="font-size:1.4rem;color:var(--pandan-light);margin-bottom:.5rem;display:block;"></i>
+        <div style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:700;color:var(--pandan-light);">72%</div>
+        <div style="font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.08em;color:var(--teks-dim);margin-top:.3rem;">KELEMBABAN</div>
+        <div style="font-size:.65rem;color:var(--pandan);margin-top:.3rem;">▲ Optimal</div>
+      </div>
+      <div class="glass-card p-4 text-center" data-aos="zoom-in" data-aos-delay="60">
+        <i class="fa-solid fa-temperature-high" style="font-size:1.4rem;color:var(--tanah-light);margin-bottom:.5rem;display:block;"></i>
+        <div style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:700;color:var(--tanah-light);">28°C</div>
+        <div style="font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.08em;color:var(--teks-dim);margin-top:.3rem;">SUHU UDARA</div>
+        <div style="font-size:.65rem;color:var(--kunyit);margin-top:.3rem;">● Normal</div>
+      </div>
+      <div class="glass-card p-4 text-center" data-aos="zoom-in" data-aos-delay="120">
+        <i class="fa-solid fa-cloud-rain" style="font-size:1.4rem;color:var(--kunyit);margin-bottom:.5rem;display:block;"></i>
+        <div style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:700;color:var(--kunyit);">14mm</div>
+        <div style="font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.08em;color:var(--teks-dim);margin-top:.3rem;">CURAH HUJAN</div>
+        <div style="font-size:.65rem;color:var(--pandan);margin-top:.3rem;">▲ Baik</div>
+      </div>
+      <div class="glass-card p-4 text-center" data-aos="zoom-in" data-aos-delay="180">
+        <i class="fa-solid fa-wheat-awn" style="font-size:1.4rem;color:var(--kunyit-light);margin-bottom:.5rem;display:block;"></i>
+        <div style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:700;color:var(--kunyit-light);">87%</div>
+        <div style="font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.08em;color:var(--teks-dim);margin-top:.3rem;">PRODUKTIVITAS</div>
+        <div style="font-size:.65rem;color:var(--pandan);margin-top:.3rem;">▲ +12%</div>
+      </div>
+      <div class="glass-card p-4 text-center" data-aos="zoom-in" data-aos-delay="240">
+        <i class="fa-solid fa-calendar-check" style="font-size:1.4rem;color:var(--kayu-light);margin-bottom:.5rem;display:block;"></i>
+        <div style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:700;color:var(--kayu-light);">92%</div>
+        <div style="font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.08em;color:var(--teks-dim);margin-top:.3rem;">PREDIKSI PANEN</div>
+        <div style="font-size:.65rem;color:var(--kunyit);margin-top:.3rem;">● 18 hari</div>
+      </div>
+      <div class="glass-card p-4 text-center" data-aos="zoom-in" data-aos-delay="300">
+        <i class="fa-solid fa-map-location-dot" style="font-size:1.4rem;color:var(--pandan-light);margin-bottom:.5rem;display:block;"></i>
+        <div style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:700;color:var(--pandan-light);">2,847</div>
+        <div style="font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.08em;color:var(--teks-dim);margin-top:.3rem;">LAHAN AKTIF</div>
+        <div style="font-size:.65rem;color:var(--pandan);margin-top:.3rem;">● Live</div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="grid lg:grid-cols-3 gap-6">
+      <div class="glass-card p-6 lg:col-span-2" data-aos="fade-right" data-aos-duration="700">
+        <div class="flex items-center justify-between mb-5">
+          <div>
+            <p class="section-label" style="font-size:.6rem;margin-bottom:.2rem;">Analisis Tren</p>
+            <h3 style="font-family:'Playfair Display',serif;color:var(--krem-light);font-size:1rem;font-weight:600;">Hasil Panen &amp; Curah Hujan — 2024</h3>
+          </div>
+          <span style="font-family:'Cinzel',serif;font-size:.62rem;color:var(--pandan-light);border:1px solid rgba(122,158,95,.35);padding:.2rem .7rem;border-radius:999px;">LIVE</span>
+        </div>
+        <div class="chart-wrap" style="height:220px;"><canvas id="lineChart"></canvas></div>
+      </div>
+      <div class="glass-card p-6" data-aos="fade-left" data-aos-duration="700">
+        <p class="section-label" style="font-size:.6rem;margin-bottom:.2rem;">Distribusi</p>
+        <h3 style="font-family:'Playfair Display',serif;color:var(--krem-light);font-size:1rem;font-weight:600;margin-bottom:1rem;">Jenis Tanaman</h3>
+        <div class="chart-wrap" style="height:170px;"><canvas id="pieChart"></canvas></div>
+        <div class="mt-4 space-y-1.5">
+          <div class="flex justify-between text-xs" style="color:var(--teks-sub);"><span>🌾 Padi</span><span style="color:var(--kunyit);">38%</span></div>
+          <div class="flex justify-between text-xs" style="color:var(--teks-sub);"><span>🌽 Jagung</span><span style="color:var(--pandan-light);">27%</span></div>
+          <div class="flex justify-between text-xs" style="color:var(--teks-sub);"><span>🥬 Sayuran</span><span style="color:var(--kayu-light);">20%</span></div>
+          <div class="flex justify-between text-xs" style="color:var(--teks-sub);"><span>🍠 Singkong</span><span style="color:var(--tanah-light);">15%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-card p-6 mt-6" data-aos="fade-up">
+      <p class="section-label" style="font-size:.6rem;margin-bottom:.2rem;">Perbandingan Provinsi</p>
+      <h3 style="font-family:'Playfair Display',serif;color:var(--krem-light);font-size:1rem;font-weight:600;margin-bottom:1rem;">Produktivitas Pertanian per Provinsi (ton/ha)</h3>
+      <div class="chart-wrap" style="height:200px;"><canvas id="barChart"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================
+     AI CROP RECOMMENDATION
+====================================================== -->
+<section id="ai-rec" class="relative py-24 px-6">
+  <div class="batik-bg" style="opacity:.5;"></div>
+  <div class="max-w-6xl mx-auto relative z-10">
+    <div class="text-center mb-14" data-aos="fade-up">
+      <p class="section-label">Teknologi AI Nusantara</p>
+      <h2 class="section-title mb-3">Mesin Rekomendasi <span class="accent-kunyit">Tanaman Cerdas</span></h2>
+      <div class="ornament-line"></div>
+      <p style="color:var(--teks-sub);max-width:520px;margin:1rem auto 0;">Jaringan saraf tiruan kami menganalisis 47 parameter untuk menyarankan tanaman optimal di lahan Anda.</p>
+    </div>
+    <div class="grid lg:grid-cols-2 gap-10 items-start">
+      <!-- Form -->
+      <div class="glass-card p-8" data-aos="fade-right">
+        <h3 style="font-family:'Playfair Display',serif;color:var(--kunyit);font-size:1.05rem;margin-bottom:1.5rem;">
+          <i class="fa-solid fa-sliders mr-2"></i> Parameter Input
+        </h3>
+        <div class="space-y-4">
+          <div>
+            <label style="font-family:'Cinzel',serif;font-size:.65rem;letter-spacing:.1em;color:var(--teks-sub);display:block;margin-bottom:.4rem;">JENIS TANAH</label>
+            <select id="soil-type" class="form-select">
+              <option value="">— Pilih jenis tanah —</option>
+              <option value="alluvial">Alluvial (Subur)</option>
+              <option value="laterite">Laterit (Merah)</option>
+              <option value="peat">Gambut</option>
+              <option value="volcanic">Vulkanik (Andosol)</option>
+              <option value="clay">Liat (Clay)</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-family:'Cinzel',serif;font-size:.65rem;letter-spacing:.1em;color:var(--teks-sub);display:block;margin-bottom:.4rem;">KONDISI CUACA</label>
+            <select id="weather-cond" class="form-select">
+              <option value="">— Pilih cuaca —</option>
+              <option value="sunny">Cerah / Kering</option>
+              <option value="rainy">Hujan Lebat</option>
+              <option value="cloudy">Berawan</option>
+              <option value="humid">Tropis Lembab</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-family:'Cinzel',serif;font-size:.65rem;letter-spacing:.1em;color:var(--teks-sub);display:block;margin-bottom:.4rem;">TINGKAT KELEMBABAN (%)</label>
+            <input id="humidity-val" type="range" min="10" max="100" value="65" class="w-full" style="accent-color:var(--kunyit);" oninput="document.getElementById('hum-disp').textContent=this.value+'%'"/>
+            <div class="flex justify-between text-xs" style="color:var(--teks-dim);margin-top:.3rem;"><span>10%</span><span id="hum-disp" style="color:var(--kunyit);font-weight:700;">65%</span><span>100%</span></div>
+          </div>
+          <div>
+            <label style="font-family:'Cinzel',serif;font-size:.65rem;letter-spacing:.1em;color:var(--teks-sub);display:block;margin-bottom:.4rem;">MUSIM TANAM</label>
+            <select id="season" class="form-select">
+              <option value="">— Pilih musim —</option>
+              <option value="wet">Musim Hujan</option>
+              <option value="dry">Musim Kemarau</option>
+              <option value="transition">Pancaroba</option>
+            </select>
+          </div>
+          <button onclick="generateRecommendation()" class="btn-primary w-full justify-center mt-2" style="font-size:.82rem;">
+            <i class="fa-solid fa-brain"></i> Analisis dengan AI
+          </button>
+        </div>
+      </div>
+      <!-- Result -->
+      <div class="glass-card p-8" data-aos="fade-left">
+        <h3 style="font-family:'Playfair Display',serif;color:var(--pandan-light);font-size:1.05rem;margin-bottom:1.5rem;">
+          <i class="fa-solid fa-robot mr-2"></i> Hasil Rekomendasi AI
+        </h3>
+        <div id="ai-result-box">
+          <div style="text-align:center;padding:3rem 1rem;color:var(--teks-dim);">
+            <i class="fa-solid fa-seedling" style="font-size:3rem;opacity:.3;margin-bottom:1rem;display:block;color:var(--kunyit);"></i>
+            <p style="font-size:.9rem;line-height:1.7;">Isi parameter di sebelah kiri dan klik <strong style="color:var(--kunyit);">Analisis dengan AI</strong> untuk mendapatkan rekomendasi personal Anda.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================
+     CLIMATE MONITORING
+====================================================== -->
+<section id="climate" class="relative py-24 px-6 section-alt">
+  <div class="weave-bg"></div>
+  <div class="max-w-6xl mx-auto relative z-10">
+    <div class="text-center mb-14" data-aos="fade-up">
+      <p class="section-label">Sensor Satelit &amp; IoT</p>
+      <h2 class="section-title mb-3">Panel Pemantauan <span class="accent-pandan">Iklim</span></h2>
+      <div class="ornament-line"></div>
+      <p style="color:var(--teks-sub);max-width:520px;margin:1rem auto 0;">Intelijen lingkungan real-time dari 18 stasiun BMKG dan 4.200 sensor darat di seluruh Nusantara.</p>
+    </div>
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+      <div class="glass-card p-6" data-aos="fade-up" data-aos-delay="0">
+        <div class="flex items-center gap-3 mb-4">
+          <div style="width:44px;height:44px;background:rgba(184,92,56,.15);border:1px solid rgba(184,92,56,.3);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <i class="fa-solid fa-temperature-high" style="color:var(--tanah-light);"></i>
+          </div>
+          <div>
+            <div style="color:var(--krem-light);font-weight:700;font-size:.9rem;">Suhu Udara</div>
+            <div style="color:var(--teks-dim);font-size:.72rem;">Rata-rata 18 stasiun</div>
+          </div>
+        </div>
+        <div style="font-family:'Playfair Display',serif;font-size:2.4rem;font-weight:700;color:var(--tanah-light);margin-bottom:.5rem;">28.4°C</div>
+        <div class="progress-track mb-2"><div class="progress-fill" data-width="57" style="background:linear-gradient(90deg,var(--tanah-liat),var(--kayu-manis));"></div></div>
+        <div style="font-size:.72rem;color:var(--teks-dim);">Rentang normal: 24–32°C</div>
+      </div>
+
+      <div class="glass-card p-6" data-aos="fade-up" data-aos-delay="80">
+        <div class="flex items-center gap-3 mb-4">
+          <div style="width:44px;height:44px;background:rgba(122,158,95,.12);border:1px solid rgba(122,158,95,.3);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <i class="fa-solid fa-cloud-showers-heavy" style="color:var(--pandan-light);"></i>
+          </div>
+          <div>
+            <div style="color:var(--krem-light);font-weight:700;font-size:.9rem;">Intensitas Hujan</div>
+            <div style="color:var(--teks-dim);font-size:.72rem;">Prakiraan 7 hari</div>
+          </div>
+        </div>
+        <div style="font-family:'Playfair Display',serif;font-size:2.4rem;font-weight:700;color:var(--pandan-light);margin-bottom:.5rem;">14mm</div>
+        <div class="progress-track mb-2"><div class="progress-fill" data-width="35" style="background:linear-gradient(90deg,var(--pandan),var(--daun-tua));"></div></div>
+        <div style="font-size:.72rem;color:var(--teks-dim);">Hujan ringan hingga sedang</div>
+      </div>
+
+      <div class="glass-card p-6" data-aos="fade-up" data-aos-delay="160">
+        <div class="flex items-center gap-3 mb-4">
+          <div style="width:44px;height:44px;background:rgba(196,114,74,.1);border:1px solid rgba(196,114,74,.28);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <i class="fa-solid fa-house-flood-water" style="color:#d4724a;"></i>
+          </div>
+          <div>
+            <div style="color:var(--krem-light);font-weight:700;font-size:.9rem;">Risiko Banjir</div>
+            <div style="color:var(--teks-dim);font-size:.72rem;">Penilaian risiko AI</div>
+          </div>
+        </div>
+        <div style="font-family:'Playfair Display',serif;font-size:2.4rem;font-weight:700;color:#d4724a;margin-bottom:.5rem;">RENDAH</div>
+        <div class="progress-track mb-2"><div class="progress-fill" data-width="18" style="background:linear-gradient(90deg,#d4724a,var(--kayu-manis));"></div></div>
+        <div style="font-size:.72rem;color:var(--teks-dim);">Indeks risiko: 18/100</div>
+      </div>
+
+      <div class="glass-card p-6" data-aos="fade-up" data-aos-delay="240">
+        <div class="flex items-center gap-3 mb-4">
+          <div style="width:44px;height:44px;background:rgba(212,168,67,.1);border:1px solid rgba(212,168,67,.25);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <i class="fa-solid fa-sun" style="color:var(--kunyit);"></i>
+          </div>
+          <div>
+            <div style="color:var(--krem-light);font-weight:700;font-size:.9rem;">Risiko Kekeringan</div>
+            <div style="color:var(--teks-dim);font-size:.72rem;">Indeks NDVI satelit</div>
+          </div>
+        </div>
+        <div style="font-family:'Playfair Display',serif;font-size:2.4rem;font-weight:700;color:var(--kunyit);margin-bottom:.5rem;">SEDANG</div>
+        <div class="progress-track mb-2"><div class="progress-fill" data-width="42"></div></div>
+        <div style="font-size:.72rem;color:var(--teks-dim);">Indeks: 42/100 — Pantau seksama</div>
+      </div>
+
+      <div class="glass-card p-6" data-aos="fade-up" data-aos-delay="320">
+        <div class="flex items-center gap-3 mb-4">
+          <div style="width:44px;height:44px;background:rgba(122,158,95,.1);border:1px solid rgba(122,158,95,.25);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <i class="fa-solid fa-wind" style="color:var(--pandan-light);"></i>
+          </div>
+          <div>
+            <div style="color:var(--krem-light);font-weight:700;font-size:.9rem;">Kualitas Udara (AQI)</div>
+            <div style="color:var(--teks-dim);font-size:.72rem;">Sensor PM2.5 &amp; CO₂</div>
+          </div>
+        </div>
+        <div style="font-family:'Playfair Display',serif;font-size:2.4rem;font-weight:700;color:var(--pandan-light);margin-bottom:.5rem;">BAIK</div>
+        <div class="progress-track mb-2"><div class="progress-fill" data-width="25" style="background:linear-gradient(90deg,var(--pandan),var(--daun-tua));"></div></div>
+        <div style="font-size:.72rem;color:var(--teks-dim);">AQI: 25 — Ideal untuk tanaman</div>
+      </div>
+
+      <div class="glass-card p-6" data-aos="fade-up" data-aos-delay="400">
+        <div class="flex items-center gap-3 mb-4">
+          <div style="width:44px;height:44px;background:rgba(196,122,46,.12);border:1px solid rgba(196,122,46,.28);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <i class="fa-solid fa-radiation" style="color:var(--kayu-light);"></i>
+          </div>
+          <div>
+            <div style="color:var(--krem-light);font-weight:700;font-size:.9rem;">Indeks UV</div>
+            <div style="color:var(--teks-dim);font-size:.72rem;">Data fotosintesis satelit</div>
+          </div>
+        </div>
+        <div style="font-family:'Playfair Display',serif;font-size:2.4rem;font-weight:700;color:var(--kayu-light);margin-bottom:.5rem;">7.2</div>
+        <div class="progress-track mb-2"><div class="progress-fill" data-width="72" style="background:linear-gradient(90deg,var(--kunyit),var(--kayu-manis));"></div></div>
+        <div style="font-size:.72rem;color:var(--teks-dim);">Tinggi — Fotosintesis optimal</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================
+     CHATBOT
+====================================================== -->
+<section id="chatbot" class="relative py-24 px-6">
+  <div class="batik-bg" style="opacity:.4;"></div>
+  <div class="max-w-3xl mx-auto relative z-10">
+    <div class="text-center mb-10" data-aos="fade-up">
+      <p class="section-label">GDAgriNusa LLM</p>
+      <h2 class="section-title mb-3">Asisten Pertanian <span class="accent-kunyit">Berbasis AI</span></h2>
+      <div class="ornament-line"></div>
+      <p style="color:var(--teks-sub);margin-top:1rem;">Tanyakan apa saja tentang tanaman, kesehatan tanah, hama, atau kondisi iklim dalam Bahasa Indonesia.</p>
+    </div>
+    <div class="glass-card overflow-hidden" data-aos="zoom-in" data-aos-duration="600">
+      <!-- Header -->
+      <div style="background:rgba(61,42,16,.5);border-bottom:1px solid rgba(212,168,67,.12);padding:1rem 1.5rem;display:flex;align-items:center;gap:.75rem;">
+        <div style="width:38px;height:38px;background:linear-gradient(135deg,var(--kunyit),var(--kayu-manis));border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <i class="fa-solid fa-robot" style="color:var(--soil-deepest);font-size:.9rem;"></i>
+        </div>
+        <div>
+          <div style="font-family:'Playfair Display',serif;color:var(--krem-light);font-size:.95rem;font-weight:600;">AgriBot <span style="font-family:'Cinzel',serif;font-size:.6rem;color:var(--kunyit);">v2.4</span></div>
+          <div style="font-size:.68rem;color:var(--pandan-light);display:flex;align-items:center;gap:.35rem;">
+            <span class="pulse-dot" style="width:6px;height:6px;background:var(--pandan-light);border-radius:50%;display:inline-block;"></span> Online
+          </div>
+        </div>
+        <div style="margin-left:auto;font-family:'Cinzel',serif;font-size:.65rem;color:var(--teks-dim);">ID / EN</div>
+      </div>
+      <!-- Chat window -->
+      <div id="chat-window">
+        <div class="msg-ai">Halo! Saya <strong>AgriBot</strong>, asisten pertanian AI Nusantara Anda. 🌿 Ceritakan kondisi tanaman atau lahan Anda, dan saya akan membantu menemukan solusi terbaik!</div>
+      </div>
+      <!-- Input -->
+      <div style="border-top:1px solid rgba(212,168,67,.1);padding:1rem;display:flex;gap:.75rem;align-items:center;">
+        <input id="chat-input" type="text" placeholder="mis. Daun padi saya menguning…" class="form-input" style="flex:1;padding:.6rem 1rem;" onkeydown="if(event.key==='Enter')sendChat()"/>
+        <button onclick="sendChat()" class="btn-primary" style="font-size:.85rem;padding:.6rem 1.25rem;white-space:nowrap;">
+          <i class="fa-solid fa-paper-plane"></i>
+        </button>
+      </div>
+      <!-- Quick prompts -->
+      <div style="padding:.75rem 1rem 1rem;border-top:1px solid rgba(255,255,255,.03);display:flex;flex-wrap:wrap;gap:.5rem;">
+        <button onclick="quickChat('Daun padi saya menguning')" style="font-family:'Lato',sans-serif;font-size:.7rem;padding:.28rem .75rem;border:1px solid rgba(212,168,67,.25);border-radius:999px;color:var(--kunyit);background:rgba(212,168,67,.06);cursor:pointer;transition:background .2s;" onmouseover="this.style.background='rgba(212,168,67,.14)'" onmouseout="this.style.background='rgba(212,168,67,.06)'">🌾 Daun kuning</button>
+        <button onclick="quickChat('Cara mencegah hama wereng pada padi?')" style="font-family:'Lato',sans-serif;font-size:.7rem;padding:.28rem .75rem;border:1px solid rgba(122,158,95,.25);border-radius:999px;color:var(--pandan-light);background:rgba(122,158,95,.06);cursor:pointer;transition:background .2s;" onmouseover="this.style.background='rgba(122,158,95,.14)'" onmouseout="this.style.background='rgba(122,158,95,.06)'">🐛 Hama wereng</button>
+        <button onclick="quickChat('Kapan waktu terbaik tanam jagung di musim kemarau?')" style="font-family:'Lato',sans-serif;font-size:.7rem;padding:.28rem .75rem;border:1px solid rgba(196,122,46,.25);border-radius:999px;color:var(--kayu-light);background:rgba(196,122,46,.06);cursor:pointer;transition:background .2s;" onmouseover="this.style.background='rgba(196,122,46,.14)'" onmouseout="this.style.background='rgba(196,122,46,.06)'">🌽 Jadwal tanam</button>
+        <button onclick="quickChat('Cara meningkatkan kesuburan tanah secara organik?')" style="font-family:'Lato',sans-serif;font-size:.7rem;padding:.28rem .75rem;border:1px solid rgba(255,255,255,.1);border-radius:999px;color:var(--teks-sub);background:rgba(255,255,255,.03);cursor:pointer;transition:background .2s;" onmouseover="this.style.background='rgba(255,255,255,.08)'" onmouseout="this.style.background='rgba(255,255,255,.03)'">🌿 Kesuburan tanah</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================
+     GOOD NEWS INDONESIA
+====================================================== -->
+<section id="good-news" class="relative py-24 px-6 section-alt">
+  <div class="weave-bg"></div>
+  <div class="max-w-7xl mx-auto relative z-10">
+    <div class="text-center mb-14" data-aos="fade-up">
+      <p class="section-label">Inovasi Pertanian Nusantara</p>
+      <h2 class="section-title mb-3">Kabar Baik <span class="accent-kunyit">dari Indonesia</span></h2>
+      <div class="ornament-line"></div>
+      <p style="color:var(--teks-sub);max-width:540px;margin:1rem auto 0;">Kisah sukses dan terobosan teknologi pertanian yang menginspirasi dari seluruh penjuru Nusantara.</p>
+    </div>
+    <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+
+      <div class="news-card" data-aos="fade-up" data-aos-delay="0">
+        <div style="height:140px;background:linear-gradient(135deg,#1e1408,#2d1a08,#1a1005);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;">
+          <i class="fa-solid fa-user-graduate" style="font-size:3.5rem;color:var(--kunyit);opacity:.35;"></i>
+          <div style="position:absolute;bottom:.75rem;left:.75rem;">
+            <span class="news-tag" style="color:var(--kunyit);border-color:rgba(212,168,67,.35);background:rgba(212,168,67,.08);">Petani Milenial</span>
+          </div>
+        </div>
+        <div style="padding:1.25rem;">
+          <div style="font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.08em;color:var(--teks-dim);margin-bottom:.5rem;">Mei 2025 · Yogyakarta</div>
+          <h4 style="font-family:'Playfair Display',serif;color:var(--krem-light);font-size:.9rem;font-weight:600;line-height:1.45;margin-bottom:.6rem;">Petani Milenial Gunakan AI untuk Tingkatkan Hasil Padi 40%</h4>
+          <p style="color:var(--teks-sub);font-size:.78rem;line-height:1.65;">Ahmad (24) dari Sleman berhasil melipatgandakan panen dengan sistem monitoring berbasis ML dan sensor IoT buatannya sendiri.</p>
+          <div style="margin-top:1rem;font-family:'Cinzel',serif;font-size:.65rem;letter-spacing:.08em;color:var(--kunyit);cursor:pointer;display:flex;align-items:center;gap:.4rem;">BACA SELENGKAPNYA <i class="fa-solid fa-arrow-right text-xs"></i></div>
+        </div>
+      </div>
+
+      <div class="news-card" data-aos="fade-up" data-aos-delay="80">
+        <div style="height:140px;background:linear-gradient(135deg,#141e0a,#1e2d0d,#0e1805);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;">
+          <i class="fa-solid fa-helicopter" style="font-size:3.5rem;color:var(--pandan-light);opacity:.35;"></i>
+          <div style="position:absolute;bottom:.75rem;left:.75rem;">
+            <span class="news-tag" style="color:var(--pandan-light);border-color:rgba(122,158,95,.35);background:rgba(122,158,95,.08);">AgriTech</span>
+          </div>
+        </div>
+        <div style="padding:1.25rem;">
+          <div style="font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.08em;color:var(--teks-dim);margin-bottom:.5rem;">Apr 2025 · Sulawesi Selatan</div>
+          <h4 style="font-family:'Playfair Display',serif;color:var(--krem-light);font-size:.9rem;font-weight:600;line-height:1.45;margin-bottom:.6rem;">Drone AI Semprot Pestisida 10× Lebih Efisien di Lahan Jagung</h4>
+          <p style="color:var(--teks-sub);font-size:.78rem;line-height:1.65;">Startup Makassar luncurkan armada 50 drone otonom yang sudah digunakan petani jagung di 8 kabupaten secara gratis.</p>
+          <div style="margin-top:1rem;font-family:'Cinzel',serif;font-size:.65rem;letter-spacing:.08em;color:var(--pandan-light);cursor:pointer;display:flex;align-items:center;gap:.4rem;">SELENGKAPNYA <i class="fa-solid fa-arrow-right text-xs"></i></div>
+        </div>
+      </div>
+
+      <div class="news-card" data-aos="fade-up" data-aos-delay="160">
+        <div style="height:140px;background:linear-gradient(135deg,#1a1408,#2a1e08,#1a1505);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;">
+          <i class="fa-solid fa-faucet-drip" style="font-size:3.5rem;color:var(--kayu-light);opacity:.35;"></i>
+          <div style="position:absolute;bottom:.75rem;left:.75rem;">
+            <span class="news-tag" style="color:var(--kayu-light);border-color:rgba(196,122,46,.35);background:rgba(196,122,46,.08);">Irigasi Cerdas</span>
+          </div>
+        </div>
+        <div style="padding:1.25rem;">
+          <div style="font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.08em;color:var(--teks-dim);margin-bottom:.5rem;">Mar 2025 · Jawa Tengah</div>
+          <h4 style="font-family:'Playfair Display',serif;color:var(--krem-light);font-size:.9rem;font-weight:600;line-height:1.45;margin-bottom:.6rem;">Irigasi Cerdas Hemat Air 60% untuk 5.000 Hektar Sawah</h4>
+          <p style="color:var(--teks-sub);font-size:.78rem;line-height:1.65;">Program smart irrigation Kementan berhasil menghemat konsumsi air sekaligus meningkatkan produktivitas padi secara signifikan.</p>
+          <div style="margin-top:1rem;font-family:'Cinzel',serif;font-size:.65rem;letter-spacing:.08em;color:var(--kayu-light);cursor:pointer;display:flex;align-items:center;gap:.4rem;">SELENGKAPNYA <i class="fa-solid fa-arrow-right text-xs"></i></div>
+        </div>
+      </div>
+
+      <div class="news-card" data-aos="fade-up" data-aos-delay="240">
+        <div style="height:140px;background:linear-gradient(135deg,#1a0e08,#2a1508,#1a0e05);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;">
+          <i class="fa-solid fa-mobile-screen-button" style="font-size:3.5rem;color:var(--tanah-light);opacity:.35;"></i>
+          <div style="position:absolute;bottom:.75rem;left:.75rem;">
+            <span class="news-tag" style="color:var(--tanah-light);border-color:rgba(184,92,56,.35);background:rgba(184,92,56,.08);">Startup Digital</span>
+          </div>
+        </div>
+        <div style="padding:1.25rem;">
+          <div style="font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.08em;color:var(--teks-dim);margin-bottom:.5rem;">Feb 2025 · Jakarta</div>
+          <h4 style="font-family:'Playfair Display',serif;color:var(--krem-light);font-size:.9rem;font-weight:600;line-height:1.45;margin-bottom:.6rem;">TaniHub 2.0 Hubungkan 120.000 Petani Langsung ke Konsumen</h4>
+          <p style="color:var(--teks-sub);font-size:.78rem;line-height:1.65;">Platform agritech unicorn Indonesia perluas fitur AI price-prediction, naikkan pendapatan petani rata-rata 35%.</p>
+          <div style="margin-top:1rem;font-family:'Cinzel',serif;font-size:.65rem;letter-spacing:.08em;color:var(--tanah-light);cursor:pointer;display:flex;align-items:center;gap:.4rem;">SELENGKAPNYA <i class="fa-solid fa-arrow-right text-xs"></i></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================
+     SDGs
+====================================================== -->
+<section id="sdgs" class="relative py-24 px-6">
+  <div class="batik-bg"></div>
+  <div class="max-w-6xl mx-auto relative z-10">
+    <div class="text-center mb-14" data-aos="fade-up">
+      <p class="section-label">Agenda PBB 2030</p>
+      <h2 class="section-title mb-3">Komitmen <span class="accent-kunyit">SDGs</span> Kami</h2>
+      <div class="ornament-line"></div>
+      <p style="color:var(--teks-sub);max-width:560px;margin:1rem auto 0;">GDAgriNusa mempercepat capaian Indonesia terhadap empat Tujuan Pembangunan Berkelanjutan melalui pertanian bertenaga AI.</p>
+    </div>
+
+    <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div class="glass-card p-6 text-center" data-aos="zoom-in" data-aos-delay="0" style="border-color:rgba(212,168,67,.22);">
+        <div style="width:64px;height:64px;background:linear-gradient(135deg,var(--kunyit),var(--kayu-manis));border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;box-shadow:0 4px 20px rgba(212,168,67,.2);">
+          <i class="fa-solid fa-wheat-awn" style="font-size:1.6rem;color:var(--soil-deepest);"></i>
+        </div>
+        <div style="font-family:'Cinzel',serif;font-size:.6rem;letter-spacing:.12em;color:var(--kunyit);margin-bottom:.4rem;">SDG 2</div>
+        <h4 style="font-family:'Playfair Display',serif;color:var(--krem-light);font-weight:700;margin-bottom:.6rem;">Tanpa Kelaparan</h4>
+        <p style="color:var(--teks-sub);font-size:.8rem;line-height:1.65;">Optimasi hasil panen berbasis AI membantu Indonesia mencapai kedaulatan pangan dengan meningkatkan produktivitas dan mengurangi kehilangan pasca-panen.</p>
+      </div>
+      <div class="glass-card p-6 text-center" data-aos="zoom-in" data-aos-delay="80" style="border-color:rgba(122,158,95,.2);">
+        <div style="width:64px;height:64px;background:linear-gradient(135deg,var(--pandan),var(--daun-tua));border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;box-shadow:0 4px 20px rgba(122,158,95,.2);">
+          <i class="fa-solid fa-microchip" style="font-size:1.6rem;color:var(--krem-pale);"></i>
+        </div>
+        <div style="font-family:'Cinzel',serif;font-size:.6rem;letter-spacing:.12em;color:var(--pandan-light);margin-bottom:.4rem;">SDG 9</div>
+        <h4 style="font-family:'Playfair Display',serif;color:var(--krem-light);font-weight:700;margin-bottom:.6rem;">Industri &amp; Inovasi</h4>
+        <p style="color:var(--teks-sub);font-size:.8rem;line-height:1.65;">Membangun infrastruktur pertanian tangguh dan mendorong industrialisasi inklusif melalui teknologi IoT, drone, dan machine learning.</p>
+      </div>
+      <div class="glass-card p-6 text-center" data-aos="zoom-in" data-aos-delay="160" style="border-color:rgba(184,92,56,.2);">
+        <div style="width:64px;height:64px;background:linear-gradient(135deg,var(--tanah-liat),#8b3a1e);border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;box-shadow:0 4px 20px rgba(184,92,56,.2);">
+          <i class="fa-solid fa-earth-asia" style="font-size:1.6rem;color:var(--krem-pale);"></i>
+        </div>
+        <div style="font-family:'Cinzel',serif;font-size:.6rem;letter-spacing:.12em;color:var(--tanah-light);margin-bottom:.4rem;">SDG 13</div>
+        <h4 style="font-family:'Playfair Display',serif;color:var(--krem-light);font-weight:700;margin-bottom:.6rem;">Aksi Iklim</h4>
+        <p style="color:var(--teks-sub);font-size:.8rem;line-height:1.65;">Rencana bertani adaptif iklim yang dihasilkan AI mengurangi jejak karbon dan membantu petani beradaptasi terhadap cuaca ekstrem di Nusantara.</p>
+      </div>
+      <div class="glass-card p-6 text-center" data-aos="zoom-in" data-aos-delay="240" style="border-color:rgba(196,122,46,.2);">
+        <div style="width:64px;height:64px;background:linear-gradient(135deg,var(--kayu-manis),#7a4a18);border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;box-shadow:0 4px 20px rgba(196,122,46,.2);">
+          <i class="fa-solid fa-tree" style="font-size:1.6rem;color:var(--krem-pale);"></i>
+        </div>
+        <div style="font-family:'Cinzel',serif;font-size:.6rem;letter-spacing:.12em;color:var(--kayu-light);margin-bottom:.4rem;">SDG 15</div>
+        <h4 style="font-family:'Playfair Display',serif;color:var(--krem-light);font-weight:700;margin-bottom:.6rem;">Kehidupan Darat</h4>
+        <p style="color:var(--teks-sub);font-size:.8rem;line-height:1.65;">Pertanian presisi mengurangi penggunaan pestisida dan pupuk kimia berbahaya, melindungi keanekaragaman hayati Indonesia yang luar biasa.</p>
+      </div>
+    </div>
+
+    <!-- Progress Bars -->
+    <div class="glass-card p-8 mt-10" data-aos="fade-up">
+      <h3 style="font-family:'Playfair Display',serif;color:var(--krem-light);font-size:1.05rem;font-weight:700;margin-bottom:1.75rem;">Indikator Progress SDG — Indonesia 2025</h3>
+      <div class="space-y-5">
+        <div>
+          <div class="flex justify-between text-sm mb-1.5" style="color:var(--teks-sub);"><span>SDG 2 · Tanpa Kelaparan</span><span style="color:var(--kunyit);font-weight:700;">73%</span></div>
+          <div class="progress-track"><div class="progress-fill" data-width="73"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-sm mb-1.5" style="color:var(--teks-sub);"><span>SDG 9 · Inovasi &amp; Industri</span><span style="color:var(--pandan-light);font-weight:700;">68%</span></div>
+          <div class="progress-track"><div class="progress-fill" data-width="68" style="background:linear-gradient(90deg,var(--pandan),var(--daun-tua));"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-sm mb-1.5" style="color:var(--teks-sub);"><span>SDG 13 · Aksi Iklim</span><span style="color:var(--tanah-light);font-weight:700;">59%</span></div>
+          <div class="progress-track"><div class="progress-fill" data-width="59" style="background:linear-gradient(90deg,var(--tanah-liat),#7a2e10);"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-sm mb-1.5" style="color:var(--teks-sub);"><span>SDG 15 · Kehidupan Darat</span><span style="color:var(--kayu-light);font-weight:700;">82%</span></div>
+          <div class="progress-track"><div class="progress-fill" data-width="82" style="background:linear-gradient(90deg,var(--kayu-manis),#7a4a18);"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================
+     FOOTER
+====================================================== -->
+<footer style="background:var(--soil-deepest);border-top:1px solid rgba(212,168,67,.1);padding:4rem 1.5rem 2rem;">
+  <div class="batik-bg" style="opacity:.3;"></div>
+  <div class="max-w-7xl mx-auto relative z-10">
+    <div class="grid md:grid-cols-3 gap-12 mb-10">
+      <!-- Brand -->
+      <div>
+        <div class="flex items-center gap-2.5 mb-5">
+          <div style="width:40px;height:40px;background:linear-gradient(135deg,var(--kunyit),var(--kayu-manis));border-radius:9px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 20px rgba(212,168,67,.25);">
+            <i class="fa-solid fa-seedling" style="color:var(--soil-deepest);"></i>
+          </div>
+          <div>
+            <div style="font-family:'Playfair Display',serif;font-weight:900;color:var(--krem-light);font-size:1.05rem;">GD<span style="color:var(--kunyit);">Agri</span>Nusa</div>
+            <div style="font-family:'Cinzel',serif;font-size:.5rem;letter-spacing:.18em;color:var(--teks-dim);">NUSANTARA SMART FARM</div>
+          </div>
+        </div>
+        <p style="color:var(--teks-sub);font-size:.85rem;line-height:1.75;max-width:270px;">Platform pertanian cerdas bertenaga AI untuk Indonesia yang berkelanjutan. Open-source, berbasis komunitas, dan dibangun untuk petani Nusantara.</p>
+        <div style="display:flex;gap:.75rem;margin-top:1.5rem;">
+          <a href="#" aria-label="GitHub" style="width:38px;height:38px;border:1px solid rgba(212,168,67,.18);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--teks-sub);transition:all .3s;" onmouseover="this.style.color='var(--kunyit)';this.style.borderColor='rgba(212,168,67,.4)'" onmouseout="this.style.color='var(--teks-sub)';this.style.borderColor='rgba(212,168,67,.18)'"><i class="fab fa-github"></i></a>
+          <a href="#" aria-label="Twitter" style="width:38px;height:38px;border:1px solid rgba(212,168,67,.18);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--teks-sub);transition:all .3s;" onmouseover="this.style.color='var(--pandan-light)';this.style.borderColor='rgba(122,158,95,.4)'" onmouseout="this.style.color='var(--teks-sub)';this.style.borderColor='rgba(212,168,67,.18)'"><i class="fab fa-twitter"></i></a>
+          <a href="#" aria-label="Instagram" style="width:38px;height:38px;border:1px solid rgba(212,168,67,.18);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--teks-sub);transition:all .3s;" onmouseover="this.style.color='var(--tanah-light)';this.style.borderColor='rgba(184,92,56,.4)'" onmouseout="this.style.color='var(--teks-sub)';this.style.borderColor='rgba(212,168,67,.18)'"><i class="fab fa-instagram"></i></a>
+          <a href="#" aria-label="YouTube" style="width:38px;height:38px;border:1px solid rgba(212,168,67,.18);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--teks-sub);transition:all .3s;" onmouseover="this.style.color='var(--kayu-light)';this.style.borderColor='rgba(196,122,46,.4)'" onmouseout="this.style.color='var(--teks-sub)';this.style.borderColor='rgba(212,168,67,.18)'"><i class="fab fa-youtube"></i></a>
+        </div>
+      </div>
+      <!-- Links -->
+      <div>
+        <h4 style="font-family:'Cinzel',serif;font-size:.72rem;letter-spacing:.15em;color:var(--kunyit);margin-bottom:1.25rem;">PLATFORM</h4>
+        <ul style="list-style:none;space-y:.5rem;">
+          <li style="margin-bottom:.55rem;"><a href="#dashboard" style="color:var(--teks-sub);font-size:.88rem;transition:color .2s;" onmouseover="this.style.color='var(--kunyit)'" onmouseout="this.style.color='var(--teks-sub)'">Dashboard Cerdas</a></li>
+          <li style="margin-bottom:.55rem;"><a href="#ai-rec"    style="color:var(--teks-sub);font-size:.88rem;transition:color .2s;" onmouseover="this.style.color='var(--kunyit)'" onmouseout="this.style.color='var(--teks-sub)'">Rekomendasi AI</a></li>
+          <li style="margin-bottom:.55rem;"><a href="#climate"   style="color:var(--teks-sub);font-size:.88rem;transition:color .2s;" onmouseover="this.style.color='var(--kunyit)'" onmouseout="this.style.color='var(--teks-sub)'">Pemantauan Iklim</a></li>
+          <li style="margin-bottom:.55rem;"><a href="#chatbot"   style="color:var(--teks-sub);font-size:.88rem;transition:color .2s;" onmouseover="this.style.color='var(--kunyit)'" onmouseout="this.style.color='var(--teks-sub)'">Asisten AgriBot</a></li>
+          <li style="margin-bottom:.55rem;"><a href="#sdgs"      style="color:var(--teks-sub);font-size:.88rem;transition:color .2s;" onmouseover="this.style.color='var(--kunyit)'" onmouseout="this.style.color='var(--teks-sub)'">SDGs Nusantara</a></li>
+        </ul>
+      </div>
+      <!-- Open Source -->
+      <div>
+        <h4 style="font-family:'Cinzel',serif;font-size:.72rem;letter-spacing:.15em;color:var(--kunyit);margin-bottom:1.25rem;">OPEN SOURCE</h4>
+        <div class="result-badge mb-4">
+          <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.5rem;">
+            <i class="fab fa-github" style="color:var(--kunyit);"></i>
+            <span style="font-family:'Cinzel',serif;font-size:.75rem;color:var(--krem-light);letter-spacing:.08em;">MIT LICENSE</span>
+          </div>
+          <p style="color:var(--teks-sub);font-size:.8rem;line-height:1.65;">GDAgriNusa sepenuhnya open-source. Kontribusi, fork, dan bangun di atas platform ini untuk memberdayakan pertanian Indonesia.</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:.5rem;font-size:.8rem;color:var(--teks-sub);">
+          <i class="fa-solid fa-map-pin" style="color:var(--kunyit);"></i>
+          Dibuat dengan ❤️ di Nusantara 🇮🇩
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom bar -->
+    <div style="border-top:1px solid rgba(212,168,67,.08);padding-top:1.5rem;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;">
+      <p style="font-size:.78rem;color:var(--teks-dim);">© 2025 GDAgriNusa — Untuk Indonesia yang Lebih Hijau, Cerdas, dan Berdaulat</p>
+      <p style="font-family:'Cinzel',serif;font-size:.62rem;letter-spacing:.14em;color:var(--teks-dim);">🌾 NUSANTARA SMART AGRICULTURE</p>
+    </div>
+  </div>
+</footer>
+
+<!-- ======================================================
+     JAVASCRIPT
+====================================================== -->
+<script>
+/* --------------------------------------------------
+   LOADER
+-------------------------------------------------- */
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hidden');
+    AOS.init({ duration: 750, once: true, easing: 'ease-out-cubic', offset: 55 });
+    initCounters();
+    initCharts();
+    animateProgressBars();
+  }, 1500);
+});
+
+/* --------------------------------------------------
+   HAMBURGER
+-------------------------------------------------- */
+document.getElementById('ham-btn').addEventListener('click', () => {
+  document.getElementById('mobile-menu').classList.toggle('open');
+});
+document.querySelectorAll('#mobile-menu a').forEach(a => a.addEventListener('click', () => {
+  document.getElementById('mobile-menu').classList.remove('open');
+}));
+
+/* --------------------------------------------------
+   COUNTER
+-------------------------------------------------- */
+function animateCount(el, target, suffix = '', duration = 1800) {
+  let v = 0; const step = target / (duration / 16);
+  const t = setInterval(() => {
+    v += step; if (v >= target) { v = target; clearInterval(t); }
+    el.textContent = Math.floor(v).toLocaleString('id-ID') + suffix;
+  }, 16);
+}
+function initCounters() {
+  animateCount(document.getElementById('hero-farms'), 2847);
+  animateCount(document.getElementById('hero-acc'), 94, '%');
+  animateCount(document.getElementById('hero-farmers'), 58200);
+}
+
+/* --------------------------------------------------
+   PROGRESS BARS
+-------------------------------------------------- */
+function animateProgressBars() {
+  document.querySelectorAll('.progress-fill').forEach(bar => {
+    const w = bar.getAttribute('data-width');
+    setTimeout(() => { bar.style.width = w + '%'; }, 500);
+  });
+}
+
+/* --------------------------------------------------
+   CHARTS
+-------------------------------------------------- */
+function initCharts() {
+  const earthPalette = {
+    kunyit:   '#d4a843',
+    pandan:   '#7a9e5f',
+    kayu:     '#c47a2e',
+    tanah:    '#b85c38',
+    krem:     '#c9b08a',
+    sub:      '#806854',
+  };
+  Chart.defaults.color = earthPalette.sub;
+  Chart.defaults.font  = { family: 'Lato, sans-serif', size: 11 };
+
+  /* LINE */
+  const lc = document.getElementById('lineChart').getContext('2d');
+  const gY = lc.createLinearGradient(0,0,0,200);
+  gY.addColorStop(0,'rgba(212,168,67,.3)'); gY.addColorStop(1,'rgba(212,168,67,0)');
+  const gR = lc.createLinearGradient(0,0,0,200);
+  gR.addColorStop(0,'rgba(122,158,95,.25)'); gR.addColorStop(1,'rgba(122,158,95,0)');
+  new Chart(lc, {
+    type: 'line',
+    data: {
+      labels: ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'],
+      datasets: [
+        { label:'Hasil Panen (ton/ha)', data:[4.1,4.3,4.7,5.0,5.3,5.8,6.1,5.9,6.4,6.8,7.0,7.2],
+          borderColor:earthPalette.kunyit, backgroundColor:gY, borderWidth:2.5,
+          pointRadius:4, pointBackgroundColor:earthPalette.kunyit, pointBorderColor:'#120c04',
+          pointBorderWidth:2, tension:.42, fill:true },
+        { label:'Curah Hujan (mm)', data:[120,95,140,180,220,190,110,80,100,150,200,175],
+          borderColor:earthPalette.pandan, backgroundColor:gR, borderWidth:2,
+          pointRadius:3, pointBackgroundColor:earthPalette.pandan, pointBorderColor:'#120c04',
+          pointBorderWidth:2, tension:.42, fill:true, yAxisID:'y2' },
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{labels:{boxWidth:12,padding:16,color:earthPalette.krem}},
+        tooltip:{backgroundColor:'rgba(30,20,8,.95)',borderColor:'rgba(212,168,67,.3)',borderWidth:1,
+          titleColor:earthPalette.kunyit, bodyColor:earthPalette.krem}
+      },
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,.04)'},border:{display:false},ticks:{color:earthPalette.sub}},
+        y:{grid:{color:'rgba(255,255,255,.04)'},border:{display:false},position:'left',ticks:{color:earthPalette.kunyit}},
+        y2:{grid:{display:false},border:{display:false},position:'right',ticks:{color:earthPalette.pandan}},
+      }
+    }
+  });
+
+  /* PIE */
+  new Chart(document.getElementById('pieChart').getContext('2d'),{
+    type:'doughnut',
+    data:{
+      labels:['Padi','Jagung','Sayuran','Singkong'],
+      datasets:[{data:[38,27,20,15],
+        backgroundColor:[earthPalette.kunyit,earthPalette.pandan,earthPalette.kayu,earthPalette.tanah],
+        borderWidth:0,hoverOffset:8}]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,cutout:'65%',
+      plugins:{
+        legend:{display:false},
+        tooltip:{backgroundColor:'rgba(30,20,8,.95)',borderColor:'rgba(212,168,67,.3)',borderWidth:1,
+          titleColor:earthPalette.kunyit, bodyColor:earthPalette.krem}
+      }
+    }
+  });
+
+  /* BAR */
+  new Chart(document.getElementById('barChart').getContext('2d'),{
+    type:'bar',
+    data:{
+      labels:['Jawa Timur','Jawa Tengah','Sulsel','Sumut','Kalimantan','Jawa Barat','NTB','Papua'],
+      datasets:[
+        {label:'Padi (ton/ha)',data:[6.8,6.2,5.9,5.4,4.8,6.5,5.1,4.2],
+          backgroundColor:'rgba(212,168,67,.75)',borderRadius:5,borderSkipped:false},
+        {label:'Jagung (ton/ha)',data:[5.3,4.8,6.1,4.3,3.9,4.6,4.4,3.7],
+          backgroundColor:'rgba(122,158,95,.7)',borderRadius:5,borderSkipped:false},
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{labels:{boxWidth:12,padding:16,color:earthPalette.krem}},
+        tooltip:{backgroundColor:'rgba(30,20,8,.95)',borderColor:'rgba(212,168,67,.3)',borderWidth:1,
+          titleColor:earthPalette.kunyit, bodyColor:earthPalette.krem}
+      },
+      scales:{
+        x:{grid:{display:false},border:{display:false},ticks:{color:earthPalette.sub}},
+        y:{grid:{color:'rgba(255,255,255,.04)'},border:{display:false},ticks:{color:earthPalette.sub}},
+      }
+    }
+  });
+}
+
+/* --------------------------------------------------
+   AI RECOMMENDATION
+-------------------------------------------------- */
+const cropDB = {
+  alluvial:{
+    wet:      {crop:'Padi IR64',quality:'Sangat Baik (A+)',yield:'6,5 – 7,2 ton/ha',tip:'Terapkan SRI (System of Rice Intensification) untuk efisiensi air dan hasil optimal.'},
+    dry:      {crop:'Kedelai Anjasmoro',quality:'Baik (A)',yield:'1,8 – 2,4 ton/ha',tip:'Gunakan mulsa jerami untuk menjaga kelembaban tanah alluvial yang subur.'},
+    transition:{crop:'Jagung Hibrida NK212',quality:'Sangat Baik (A)',yield:'8,5 – 10 ton/ha',tip:'Tambah pupuk organik sebelum tanam untuk hasil maksimal di masa pancaroba.'},
+  },
+  laterite:{
+    wet:      {crop:'Ubi Kayu Adira',quality:'Baik (B+)',yield:'25 – 35 ton/ha',tip:'Lakukan pengapuran dolomit untuk naikkan pH tanah merah ke rentang 5,5–6,5.'},
+    dry:      {crop:'Kacang Tanah Kelinci',quality:'Cukup (B)',yield:'1,5 – 2,0 ton/ha',tip:'Tambah pupuk fosfat untuk mendukung pembentukan polong yang optimal.'},
+    transition:{crop:'Nanas MD2',quality:'Baik (A-)',yield:'40 – 60 ton/ha',tip:'Pilih varietas toleran kering dan jadwalkan irigasi tetes secara teratur.'},
+  },
+  peat:{
+    wet:      {crop:'Sagu Molat',quality:'Sangat Baik (A)',yield:'20 – 25 ton/ha',tip:'Atur tata air dengan sistem kanal dangkal agar tidak over-saturated di lahan gambut.'},
+    dry:      {crop:'Nanas Cayenne',quality:'Baik (B+)',yield:'40 – 55 ton/ha',tip:'Jaga kedalaman muka air tanah gambut 40–60 cm dari permukaan.'},
+    transition:{crop:'Kelapa Sawit (pembibitan)',quality:'Baik (B+)',yield:'CPO 4–5 ton/ha/th',tip:'Perhatikan drainase yang tepat. Hindari pembakaran lahan gambut.'},
+  },
+  volcanic:{
+    wet:      {crop:'Kentang Granola',quality:'Premium (A+)',yield:'20 – 30 ton/ha',tip:'Semprot fungisida preventif setiap 7 hari saat musim hujan untuk cegah busuk umbi.'},
+    dry:      {crop:'Cabai Merah Keriting',quality:'Sangat Baik (A)',yield:'10 – 15 ton/ha',tip:'Gunakan irigasi tetes dan mulsa plastik hitam-perak di tanah vulkanik yang gembur.'},
+    transition:{crop:'Tomat Cherry Premium',quality:'Premium (A+)',yield:'40 – 60 ton/ha',tip:'Tanah andosol kaya mineral vulkanik — ideal untuk hortikultura bernilai tinggi.'},
+  },
+  clay:{
+    wet:      {crop:'Padi Ciherang',quality:'Baik (A-)',yield:'5,0 – 6,5 ton/ha',tip:'Buat parit drainase untuk mencegah waterlogging dan busuk akar di tanah liat.'},
+    dry:      {crop:'Tebu PS881',quality:'Baik (B+)',yield:'90 – 120 ton/ha',tip:'Bajak dalam (50 cm) untuk memecah lapisan keras tanah liat yang padat.'},
+    transition:{crop:'Bawang Merah Bima',quality:'Baik (A-)',yield:'8 – 12 ton/ha',tip:'Buat bedengan tinggi untuk sirkulasi udara optimal dan mencegah genangan.'},
+  },
+};
+const humTip = h => h < 30 ? '⚠️ Kelembaban sangat rendah — rentan kekeringan. Prioritaskan irigasi segera.' :
+                    h < 55 ? '💧 Kelembaban moderat — pantau dan siapkan irigasi cadangan.' :
+                    h < 80 ? '✅ Kelembaban optimal — kondisi ideal untuk sebagian besar tanaman Nusantara.' :
+                             '⚠️ Kelembaban terlalu tinggi — waspadai jamur dan penyakit tanaman.';
+
+function generateRecommendation() {
+  const soil   = document.getElementById('soil-type').value;
+  const hum    = parseInt(document.getElementById('humidity-val').value);
+  const season = document.getElementById('season').value;
+  if (!soil || !document.getElementById('weather-cond').value || !season) {
+    document.getElementById('ai-result-box').innerHTML = `
+      <div style="background:rgba(184,92,56,.08);border:1px solid rgba(184,92,56,.25);border-radius:10px;padding:1rem 1.25rem;color:var(--tanah-light);font-size:.88rem;">
+        <i class="fa-solid fa-triangle-exclamation mr-2"></i>Harap lengkapi semua parameter sebelum melakukan analisis.
+      </div>`;
+    return;
+  }
+  const sk  = season === 'wet' ? 'wet' : season === 'dry' ? 'dry' : 'transition';
+  const rec = cropDB[soil]?.[sk];
+  if (!rec) { document.getElementById('ai-result-box').innerHTML = `<p style="color:var(--teks-sub);">Data belum tersedia untuk kombinasi ini.</p>`; return; }
+
+  document.getElementById('ai-result-box').innerHTML = `
+    <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:1.25rem;">
+      <div style="width:30px;height:30px;background:linear-gradient(135deg,var(--kunyit),var(--kayu-manis));border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <i class="fa-solid fa-brain" style="color:var(--soil-deepest);font-size:.75rem;"></i>
+      </div>
+      <div style="font-family:'Cinzel',serif;font-size:.65rem;letter-spacing:.1em;color:var(--kunyit);">ANALISIS SELESAI — KEPERCAYAAN 94,2%</div>
+    </div>
+    <div class="result-badge mb-4">
+      <div style="font-family:'Cinzel',serif;font-size:.6rem;letter-spacing:.1em;color:var(--teks-dim);margin-bottom:.3rem;">REKOMENDASI TANAMAN TERBAIK</div>
+      <div style="font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:700;color:var(--kunyit);">${rec.crop}</div>
+    </div>
+    <div class="grid grid-cols-2 gap-3 mb-4">
+      <div class="result-badge">
+        <div style="font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.1em;color:var(--teks-dim);margin-bottom:.25rem;">KUALITAS PANEN</div>
+        <div style="font-family:'Playfair Display',serif;color:var(--kunyit-light);font-weight:700;font-size:.95rem;">${rec.quality}</div>
+      </div>
+      <div class="result-badge">
+        <div style="font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.1em;color:var(--teks-dim);margin-bottom:.25rem;">ESTIMASI HASIL</div>
+        <div style="font-family:'Playfair Display',serif;color:var(--pandan-light);font-weight:700;font-size:.95rem;">${rec.yield}</div>
+      </div>
+    </div>
+    <div class="result-badge mb-4">
+      <div style="font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.1em;color:var(--teks-dim);margin-bottom:.4rem;"><i class="fa-solid fa-lightbulb mr-1" style="color:var(--kunyit);"></i>SARAN BUDIDAYA AI</div>
+      <p style="color:var(--teks-utama);font-size:.85rem;line-height:1.7;">${rec.tip}</p>
+    </div>
+    <div class="result-badge">
+      <div style="font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.1em;color:var(--teks-dim);margin-bottom:.4rem;"><i class="fa-solid fa-droplet mr-1" style="color:var(--pandan-light);"></i>STATUS KELEMBABAN (${hum}%)</div>
+      <p style="color:var(--teks-utama);font-size:.85rem;">${humTip(hum)}</p>
+    </div>
+  `;
+}
+
+/* --------------------------------------------------
+   CHATBOT
+-------------------------------------------------- */
+const kb = [
+  {k:['kuning','yellow','yellowing','menguning'],
+   a:'🌿 <strong>Kekurangan Nitrogen terdeteksi.</strong> Daun yang menguning biasanya karena defisiensi N. Solusi: aplikasikan Urea 100–150 kg/ha atau pupuk organik cair tiap 2 minggu. Pastikan pH tanah 5,5–7,0 agar penyerapan N optimal. Cek juga kemungkinan karat daun jika bercak berwarna cokelat-kuning.'},
+  {k:['wereng','hama','pest','insect','serangga'],
+   a:'🪲 <strong>Panduan IPM (Pengendalian Hama Terpadu).</strong> Untuk wereng coklat: gunakan varietas tahan seperti Inpari 32 atau Ciherang. Semprot BPMC atau insektisida nabati dari daun nimba. Jaga musuh alami (laba-laba, kepik). Hindari pestisida kimia berlebihan agar keseimbangan ekosistem terjaga.'},
+  {k:['kekeringan','drought','kering','dry'],
+   a:'🌵 <strong>Protokol stres kekeringan diaktifkan.</strong> Langkah segera: (1) Irigasi bergilir efisien, (2) Mulsa jerami hemat air 30–40%, (3) Semprotkan ZPT (Gibberellin) untuk perkuat toleransi kekeringan, (4) Pilih varietas toleran kering untuk musim berikutnya. Pantau NDVI tiap 3 hari.'},
+  {k:['banjir','flood','waterlog','genangan'],
+   a:'🌊 <strong>Peringatan waterlogging.</strong> Segera buat saluran drainase darurat. Padi bisa bertahan terendam hingga 7 hari dengan varietas toleran banjir. Lebih dari itu, pertimbangkan replanting. Setelah air surut: semprot fungisida preventif untuk mencegah penyakit jamur blas dan busuk batang.'},
+  {k:['pupuk','fertilizer','nutrisi','nutrition'],
+   a:'🧪 <strong>Analisis manajemen nutrisi AI:</strong> Rekomendasi NPK 15-15-15 (200 kg/ha) + Urea (100 kg/ha) untuk fase vegetatif. Fase generatif: kurangi N, tingkatkan K dan P (pupuk KCl + SP-36). Tambah pupuk organik 2 ton/ha tiap musim untuk jangka panjang. Gunakan soil test kit untuk akurasi lebih tinggi.'},
+  {k:['jagung','corn','maize'],
+   a:'🌽 <strong>Panduan budidaya jagung:</strong> Waktu optimal: awal musim hujan atau 2 minggu setelah hujan pertama. Jarak tanam 75×25 cm. Pupuk Urea 300 kg/ha dibagi 3 kali: saat tanam, umur 3 minggu, dan 6 minggu. Varietas hibrida modern: NK212, Pioneer P27, Bisi-18. Potensi hasil: 8–12 ton/ha.'},
+  {k:['padi','rice','gabah','sawah'],
+   a:'🌾 <strong>Panduan AI budidaya padi:</strong> Varietas unggul 2025: Inpari 32 (tahan wereng), Ciherang (populer), Mekongga (premium). Sistem SRI hemat air 30% dan tingkatkan hasil 20–30%. Tanam bibit 7–10 hari umur. Umur panen: 100–115 hari. Kadar air panen ideal: 18–22%.'},
+  {k:['tanah','soil','ph','kesuburan'],
+   a:'🌍 <strong>Analisis kesehatan tanah:</strong> pH ideal 6,0–7,0. Jika asam (<5,5): tambah kapur dolomit 1–2 ton/ha. Jika basa (>7,5): tambah belerang pertanian. Untuk kesuburan jangka panjang: tambah kompos 2 ton/ha + pupuk hayati tiap musim. Rotasi tanaman untuk mencegah degradasi tanah.'},
+  {k:['cuaca','weather','hujan','rain','forecast','prakiraan'],
+   a:'🌦️ <strong>Prakiraan cuaca berbasis AI:</strong> Data BMKG terkini — minggu ini curah hujan moderat 14mm. Ideal untuk persiapan lahan dan penanaman. Hindari penyemprotan pestisida saat akan hujan. Pantau panel Climate Monitoring kami untuk proyeksi 7 hari ke depan secara real-time.'},
+  {k:['panen','harvest','kapan panen','waktu panen'],
+   a:'📅 <strong>Prediksi waktu panen AI:</strong> AI kami menganalisis 8 parameter: warna bulir, kadar air, umur tanaman, kelembaban, suhu, dan kondisi batang. Padi siap panen: 90–95% bulir berwarna kuning emas, batang mulai merunduk. Gunakan moisture meter — target 18–22% sebelum panen mekanis.'},
+];
+
+function getReply(msg) {
+  const lo = msg.toLowerCase();
+  for (const e of kb) { if (e.k.some(k => lo.includes(k))) return e.a; }
+  return `🤖 Terima kasih atas pertanyaan Anda tentang "<em>${msg}</em>". Data sedang diproses AI kami. Coba kata kunci: <strong style="color:var(--kunyit);">daun kuning, hama, kekeringan, pupuk, padi, jagung, tanah, cuaca, atau panen</strong> untuk panduan spesifik pertanian Nusantara.`;
+}
+
+function sendChat() {
+  const inp = document.getElementById('chat-input');
+  const msg = inp.value.trim(); if (!msg) return;
+  inp.value = '';
+  const cw = document.getElementById('chat-window');
+  const u = document.createElement('div'); u.className = 'msg-user'; u.textContent = msg; cw.appendChild(u);
+  const t = document.createElement('div'); t.className = 'msg-ai';
+  t.innerHTML = `<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>`;
+  cw.appendChild(t); cw.scrollTop = cw.scrollHeight;
+  setTimeout(() => {
+    cw.removeChild(t);
+    const ai = document.createElement('div'); ai.className = 'msg-ai'; ai.innerHTML = getReply(msg);
+    cw.appendChild(ai); cw.scrollTop = cw.scrollHeight;
+  }, 1100 + Math.random() * 700);
+}
+
+function quickChat(msg) {
+  document.getElementById('chat-input').value = msg; sendChat();
+}
+</script>
+</body>
+</html>
